@@ -486,7 +486,7 @@ See [testing_and_simulation.md](doc/testing_and_simulation.md)
 
 ## Biggest Challenges
 
-Breakthrough for the QCA7005: A dedicated firmware image exists with the features "transparent routing of SLAC" and "auto-apply of NMK" and "pingpong transparency of IPv6". This firmware image can be used for QCA7000/QCA7005 boards which are connected via SPI to Linux computer like raspberry pi or beaglebone. And on these, the pyPLC can be run in ListenMode. But in fact, pyPLC is not necessary in this case, because the QCA will auto-apply the NMK which it observed in the SLAC. So even a simple wireshark or TCPdump gets the full SLAC and V2G traffic. The firmware image lives in https://github.com/uhi22/ccs32dave, this project also demonstrates the use of an ESP32 together with QCA7005 for live sniffing without linux computer.
+Breakthrough for the QCA7005: A dedicated firmware image (V7014) listens without joining the network, recovers the session key from the traffic it overhears, decrypts inside the modem and delivers the plaintext SLAC/SDP/V2G traffic to its host (the earlier PINGPONG-RELEASE-5 firmware joined the network instead). This firmware image can be used for QCA7000/QCA7005 boards which are connected via SPI to Linux computer like raspberry pi or beaglebone. And on these, the pyPLC can be run in ListenMode. But in fact, pyPLC is not necessary in this case, because the modem already delivers the decrypted traffic. So even a simple wireshark or TCPdump gets the full SLAC and V2G traffic. The firmware image lives in https://github.com/uhi22/ccs32dave, this project also demonstrates the use of an ESP32 together with QCA7005 for live sniffing without linux computer.
 
 ## Other open topics
 
