@@ -15,7 +15,7 @@ Coupling for sniffing: the sniffer only receives, so no galvanic connection to C
 
 ## QCA7000/QCA7005 modem with transparent firmware
 
-This is one of the two recommended options for sniffing. The modem runs a dedicated firmware image with "transparent routing of SLAC", "auto-apply of NMK" and "pingpong transparency of IPv6".
+This is one of the two recommended options for sniffing. The modem runs a dedicated firmware image (V7014) that listens without joining the network, recovers the session key from the traffic it overhears, decrypts inside the modem and delivers the plaintext SLAC/SDP/V2G traffic to its host. The earlier firmware (PINGPONG-RELEASE-5) joined the network instead.
 How to build and flash the firmware image is described in https://github.com/uhi22/ccs32dave.
 
 Two ways to use it:
