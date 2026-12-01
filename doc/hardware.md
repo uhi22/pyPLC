@@ -1,13 +1,21 @@
 # Hardware for CCS Sniffing
 
 Which hardware for which purpose:
-* Full sniffing between real EV and real EVSE (SLAC and V2G, both directions): QCA7000/QCA7005 modem with the transparent firmware from https://github.com/uhi22/ccs32dave. See chapter "QCA7000/QCA7005 modem with transparent firmware" below.
-* EvseMode and PevMode: TPlink TL-PA4010P (v5.0 recommended). Not suitable for full sniffing, it routes only its own direction of traffic to Ethernet.
+* Full sniffing between real EV and real EVSE (SLAC, SDP and V2G, both directions), two options:
+    * TPlink TL-PA4010P V2 (AR7420) with the patched sniffer firmware from [ar7420-sniffer-patch/](../ar7420-sniffer-patch/README_ar7420_sniffer_v237.md). See chapter "TPlink TL-PA4010P V2 as sniffer" below.
+    * QCA7000/QCA7005 modem with the transparent firmware from https://github.com/uhi22/ccs32dave. See chapter "QCA7000/QCA7005 modem with transparent firmware" below.
+* EvseMode and PevMode: TPlink TL-PA4010P (v5.0 recommended). With the stock firmware not suitable for full sniffing, it routes only its own direction of traffic to Ethernet (state before the sniffer patch; the patch exists for the V2 only).
 * Sniffing only the SLAC (both directions): Devolo dLAN 200 AVplus.
+
+## TPlink TL-PA4010P V2 as sniffer
+
+The V2 (AR7420, stock firmware 1.1.0.844) becomes a full sniffer with the patched firmware from [ar7420-sniffer-patch/](../ar7420-sniffer-patch/README_ar7420_sniffer_v237.md). It listens without joining the network, is silent on the powerline, recovers the session key from the traffic it overhears and routes the decrypted SLAC/SDP/V2G traffic to its Ethernet port. Ready-made viewer: [ccs32ebony](https://github.com/uhi22/ccs32ebony) (WT32-ETH01, live view on a tablet).
+
+Coupling for sniffing: the sniffer only receives, so no galvanic connection to CP/PE is needed. In a field test (Hyundai Ioniq on an alpitronics charger) the modem's RF wires just hung next to the charging cable at the charge port, and the whole session was captured (photo in the ccs32ebony README). If reception is weak, place the wires closer to the cable, or couple to CP/PE via 1nF + 150 ohm as described in the [EvseMode manual](EvseMode.md). For EvseMode and PevMode (transmitting), the coupling network is required.
 
 ## QCA7000/QCA7005 modem with transparent firmware
 
-This is the recommended hardware for sniffing. The modem runs a dedicated firmware image with "transparent routing of SLAC", "auto-apply of NMK" and "pingpong transparency of IPv6".
+This is one of the two recommended options for sniffing. The modem runs a dedicated firmware image with "transparent routing of SLAC", "auto-apply of NMK" and "pingpong transparency of IPv6".
 How to build and flash the firmware image is described in https://github.com/uhi22/ccs32dave.
 
 Two ways to use it:
@@ -68,7 +76,7 @@ Pro:
 Contra:
 * In original parametrization, does not support SLAC (not routed from RF to Ethernet, and not vice versa).
 * Depending on the configuration, only one direction of the SLAC is routed from RF to Ethernet. Means: Not suitable for sniffing the complete
-SLAC sequence.
+SLAC sequence. (No sniffer patch exists for the v5.0; for sniffing use the V2, see "TPlink TL-PA4010P V2 as sniffer" above.)
 
 Power supply: Originally, it has 12V internal supply. There is a DC/DC step down converter included, which supplies the chipset with 3.3V.
 Works on the original 12V supply line also with 13V/110mA, 10V/120mA, 6V/190mA, and, which reduced RF output power, down to 5V/220mA and even 4V/240mA.

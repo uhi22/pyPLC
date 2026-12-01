@@ -6,8 +6,13 @@ This project tries to use cheap powerline network adaptors for communication wit
 There are three different use cases, where this project can be helpful:
 1. Sniffing the traffic between an CCS charger and a car. For instance to measure which side is the limiting element for reduced charging power.
 In this project, we call this mode *ListenMode*.
-Status: Full sniffing (SLAC and V2G in both directions) works with a QCA7000/QCA7005 modem running the transparent firmware from https://github.com/uhi22/ccs32dave.
-With the stock firmware, the TPlink TL-PA4010P V2 / AR7420 homeplug adaptors show only the SLAC and broadcast messages. A patched firmware now achieves full transparency too - see [ar7420-sniffer-patch/](ar7420-sniffer-patch/README_ar7420_sniffer.md) and FAQ Q9.
+Status: Full sniffing (SLAC, SDP and V2G in both directions) works with two modems:
+    - TPlink TL-PA4010P V2 (AR7420) with the patched firmware from [ar7420-sniffer-patch/](ar7420-sniffer-patch/README_ar7420_sniffer_v237.md) (unjoined: the modem listens without joining and is silent on the powerline). With the stock firmware these adaptors show only the SLAC and broadcast messages.
+    - QCA7000/QCA7005 modem with the transparent firmware from https://github.com/uhi22/ccs32dave.
+
+    **Just want to see who limits the charging power, the car or the charger?** Ready-made viewers, no PC needed:
+    - [ccs32ebony](https://github.com/uhi22/ccs32ebony): TL-PA4010P V2 + WT32-ETH01, shows the session live on a tablet or phone.
+    - [ccs32dave](https://github.com/uhi22/ccs32dave): QCA7005 + ESP32-S3 with its own display.
 2. Building a charger for CCS or for AC with digital communication. We call this *EvseMode*. [EvseMode manual](doc/EvseMode.md)
 3. Building a charging unit for a car which does not support powerline communication. Let's call it *PevMode*.
 
@@ -188,6 +193,7 @@ because of missing implementation of the listener on PC side.
 to see the complete SLAC traffic (both directions) which sniffing the communication between a real charger and a real car. This does
 NOT work with the TPlink adaptors. They route only "their own" direction of the traffic to the ethernet. Means: The pev-configured device
 does not see the real car, and the evse-configured device does not see the real charger. This is bad for sniffing.
+(This is the stock firmware. Solved since 2026-10 by the sniffer patch, see [ar7420-sniffer-patch/](ar7420-sniffer-patch/README_ar7420_sniffer_v237.md).)
 
 ### 2022-10-19 [*EvseMode*] Communication/AVLN with Ioniq car established
 * Using a TPlink TL-PA4010P with firmware MAC-QCA7420-1.4.0.20-00-20171027-CS and the PIB configuration file patched for evse according to the open-plc-utils docu.
@@ -216,7 +222,7 @@ and the openinverter wiki: https://openinverter.org/wiki/CCS_EVCC_using_AR7420
 - Run `python pyPlc.py` and use keyboard to trigger actions, or
 - Run `python pyPlc.py E` for EVSE (charger) mode, or
 - Run `python pyPlc.py P` for PEV mode, or
-- Run `python pyPlc.py L` for Listen mode. With stock TPlink adaptors this shows only SLAC and broadcast messages. For full sniffing use a QCA7005 with the ccs32dave firmware, or a TL-PA4010P V2 (AR7420) with the patched firmware from [ar7420-sniffer-patch/](ar7420-sniffer-patch/README_ar7420_sniffer.md) (see FAQ Q9), then even wireshark or tcpdump alone is sufficient.
+- Run `python pyPlc.py L` for Listen mode. With stock TPlink adaptors this shows only SLAC and broadcast messages. For full sniffing use a TL-PA4010P V2 (AR7420) with the patched firmware from [ar7420-sniffer-patch/](ar7420-sniffer-patch/README_ar7420_sniffer_v237.md), or a QCA7005 with the ccs32dave firmware (see FAQ Q9), then even wireshark or tcpdump alone is sufficient.
 
 ## Wireshark EXI decoder plugin
 
@@ -564,9 +570,19 @@ implementations.
 
 ### Q9: Can I sniff the charging sequence (current demand, current response etc.) between real EV and real EVSE using a TL-PA4010?
 
+Yes, with a patched firmware. With the stock firmware it does not work (see "Background" below).
+
+Setup for full sniffing:
+- TP-Link TL-PA4010P V2 (AR7420), flashed with the patched firmware from [ar7420-sniffer-patch/](ar7420-sniffer-patch/README_ar7420_sniffer_v237.md). The modem listens without joining the network (it is silent on the powerline), recovers the session key from the traffic it overhears, decrypts inside the modem and routes the full SLAC/SDP/V2G traffic to its Ethernet port, so wireshark or tcpdump on the host is sufficient. The older joined build [v159](ar7420-sniffer-patch/README_ar7420_sniffer_v159.md) stays available.
+- QCA7000/QCA7005 modem board, flashed with the transparent firmware from ccs32dave (the firmware image is built from an original QCA7005 image, see the ccs32dave readme).
+- Either connected via SPI to a Linux computer (Raspberry, BeagleBone) using the qcaspi driver. Wireshark or tcpdump on the qcaspi network interface shows the full SLAC and V2G traffic. pyPLC is not needed for this.
+- Or connected to an ESP32, as demonstrated in ccs32dave, for live sniffing without Linux computer.
+- Ready-made viewers: [ccs32ebony](https://github.com/uhi22/ccs32ebony) (TL-PA4010P V2 + WT32-ETH01, tablet) and [ccs32dave](https://github.com/uhi22/ccs32dave) (QCA7005 + ESP32-S3 display).
+
+For sniffing, the modem only receives, so no galvanic coupling to CP/PE is needed: wires next to the charging cable were enough in a field test (see the [ccs32ebony](https://github.com/uhi22/ccs32ebony) README and [hardware.md](doc/hardware.md)).
+
+Background: why the stock firmware cannot sniff (state before the sniffer patch).
 The plan would be: connect a machine running Wireshark to the RJ45 socket of the homeplug modem.
-With the stock firmware the answer is No. But a patched firmware now makes it work on the TL-PA4010P V2 (AR7420) - see [ar7420-sniffer-patch/](ar7420-sniffer-patch/README_ar7420_sniffer.md).
-It also works with a QCA7000/QCA7005 modem and the transparent firmware from https://github.com/uhi22/ccs32dave, see the end of this answer.
 The modem, depending on the configuration (as PEV or EVSE) routes the half of the SLAC traffic to the RJ45 port. So this will be visisble in Wireshark.
 After the SLAC, the modems change to "encrypted" communication. The key is contained in the SLAC traffic, so it is easy to sniff it
 and set the sniffers modem with the key. So the sniffer modem will joing the homeplug AV network.
@@ -578,13 +594,7 @@ So in best case we see the SDP request (which has a broadcast destination addres
 The issue is also described in chapter "biggest challenges" above.
 A workaround is shown in https://github.com/uhi22/pyPLC/issues/39, which applies a man-in-the-middle scheme.
 
-The transparent-routing was first solved for the QCA7005 in https://github.com/uhi22/ccs32dave. It has since been ported to the AR7420 family (TL-PA4010P V2) as a patched firmware - see [ar7420-sniffer-patch/](ar7420-sniffer-patch/README_ar7420_sniffer.md).
-
-Setup for full sniffing:
-- TP-Link TL-PA4010P V2 (AR7420), flashed with the patched firmware from [ar7420-sniffer-patch/](ar7420-sniffer-patch/README_ar7420_sniffer.md). The modem auto-joins the overheard network and routes the full SLAC/SDP/V2G traffic to its Ethernet port, so wireshark or tcpdump on the host is sufficient.
-- QCA7000/QCA7005 modem board, flashed with the transparent firmware from ccs32dave (the firmware image is built from an original QCA7005 image, see the ccs32dave readme).
-- Either connected via SPI to a Linux computer (Raspberry, BeagleBone) using the qcaspi driver. The modem auto-applies the NMK which it observed in the SLAC, so wireshark or tcpdump on the qcaspi network interface shows the full SLAC and V2G traffic. pyPLC is not needed for this.
-- Or connected to an ESP32, as demonstrated in ccs32dave, for live sniffing without Linux computer.
+The transparent routing was first solved for the QCA7005 in https://github.com/uhi22/ccs32dave and has since been ported to the AR7420 family (TL-PA4010P V2) as a patched firmware - see the setup above.
 
 ### Q10: What is the way of the charge parameters (target current, target voltage), and how can I change them?
 
