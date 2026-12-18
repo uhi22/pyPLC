@@ -839,6 +839,19 @@ class pyPlcHomeplug():
             pass
         else:
             self.addToTrace("received SLAC_MATCH.CNF")
+            if (self.iAmPev==1):
+                # At sites with multiple chargers, we also see the SLAC_MATCH.CNF which an other charger sends to
+                # an other car. If we would use that key, our modem would leave the network of our charger and join
+                # the foreign one, even in the middle of a running charging session. So we take the key only if
+                # - the message is addressed to us, and
+                # - we are waiting for it, means: we sent the SLAC_MATCH.REQ and did not get the answer yet.
+                # This does not apply to the listener mode, which wants to have the keys of the others.
+                if (bytes(self.myreceivebuffer[0:6]) != bytes(self.myMAC)):
+                    self.addToTrace("[PEVSLAC] ignoring SLAC_MATCH.CNF, because it is for an other car")
+                    return
+                if (self.pevSequenceState != STATE_WAITING_FOR_SLAC_MATCH_CNF):
+                    self.addToTrace("[PEVSLAC] ignoring SLAC_MATCH.CNF, because we are not waiting for it")
+                    return
             s = ""
             for i in range(0, 7): # NID has 7 bytes
                 self.NID[i] = self.myreceivebuffer[85+i]
