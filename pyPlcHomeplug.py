@@ -26,6 +26,9 @@
 #       is the sign, that the new key was accepted. It means, the
 #       adaptor is making a reset, to apply the new key.
 # 5. CM_SET_KEY and CM_GET_KEY works also when sent to broadcast address. For both, devolo and tpLink.
+#    But a broadcast also reaches the modems on the other side of the powerline. The Qualcomm/Atheros address
+#    00:B0:52:00:00:01 reaches only the directly connected modem. The EVSE uses this to set its key.
+#    CM_SET_KEY to this address is tested with two tpLink (QCA7420, firmware 1.3.1 and 1.4.0), not with devolo.
 # 2022-10-18 further tests
 # 6. The devolo reports the SLAC_PARAM from the standalone-IONIQ to the wirkshark. Even in the case, when the devolo is paired to a tpLink.
 # 7. The tpLink does NOT report the SLAC_PARAM to ethernet. Bad.
@@ -47,6 +50,7 @@ from datetime import datetime
 import sys
 
 MAC_BROADCAST = [0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF ]
+MAC_LOCAL_MODEM = [0x00, 0xB0, 0x52, 0x00, 0x00, 0x01 ] # only the directly connected modem, not forwarded to the powerline
 
 CM_SET_KEY = 0x6008
 CM_GET_KEY = 0x600C
@@ -912,6 +916,7 @@ class pyPlcHomeplug():
             self.NMK_EVSE_random[5] = int(random()*255)
             self.NMK_EVSE_random[6] = int(random()*255)
             self.composeSetKey(0)
+            self.fillDestinationMac(MAC_LOCAL_MODEM) # a broadcast would reach also the modems on the other side of the powerline
             self.addToTrace("transmitting SET_KEY.REQ, to configure the EVSE modem with random NMK " +prettyHexMessage(self.NMK_EVSE_random))
             self.transmit(self.mytransmitbuffer)
             self.evseSlacHandlerState = 1 # setkey was done
