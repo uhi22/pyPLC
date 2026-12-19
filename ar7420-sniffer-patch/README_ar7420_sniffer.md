@@ -5,6 +5,10 @@
 > same transparent behaviour out of the box, plus a correct car-TEI lookup (v142 only works when the network
 > uses TEIs {1, 2, 3}), a crash-proof management-message path, and a readable status block. This v142 document
 > is kept for reference.
+>
+> Two lines exist: the **joined** build (latest [`v159`](README_ar7420_sniffer_v159.md)) and the **unjoined**
+> build (latest [`v249`](README_ar7420_sniffer_v249.md), silent on the powerline — it never joins and decrypts
+> in-modem). Pick by whether the modem may appear on the network.
 
 `patch_ar7420_sniffer_v142.py` turns the **official TP-Link TL-PA4010P V2 firmware (1.1.0.844)** into a
 transparent sniffer for CCS charging. It overhears the SLAC handshake between a car and a charging station,

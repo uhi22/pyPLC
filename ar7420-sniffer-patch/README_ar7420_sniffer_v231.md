@@ -1,7 +1,7 @@
 # ISO15118 / HomePlug-AV sniffer firmware **v231** for the TP-Link TL-PA4010P V2 (QCA AR7420)
 
-> **⚠️ Older build: v237 is now available.** For new field tests use [`README_ar7420_sniffer_v237.md`](README_ar7420_sniffer_v237.md).
-> v237 forwards frames larger than about 507 bytes (pyPLC issue #56) and no longer loses the car's TCP acknowledgements.
+> **⚠️ Older build: v249 is now available.** For new field tests use [`README_ar7420_sniffer_v249.md`](README_ar7420_sniffer_v249.md).
+> v249 decodes several charging networks at once, including two that use the same HomePlug key number (EKS).
 
 `patch_ar7420_sniffer_v231.py` turns the **official TP-Link TL-PA4010P V2 firmware (1.1.0.844)** into an
 **unjoined** transparent sniffer for CCS charging. It listens to the powerline **without joining any network**,
